@@ -1,0 +1,11 @@
+[package]
+name = "vaultara"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+members = ["crates/common", "crates/sql_db"]
+
+[workspace.dependencies]
+
+[dependencies]
