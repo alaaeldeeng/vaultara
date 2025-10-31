@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
-use crate::status::Status;
+use crate::prelude::Status;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Tenant {
