@@ -10,13 +10,23 @@ pub mod realm {
     pub mod realm;
 }
 
+pub mod user {
+    pub mod user;
+    pub mod user_profile_attribute;
+}
+
+pub mod identity {
+    pub mod credential_type;
+    pub mod credential;
+    pub mod mfatotp;
+}
+
 pub mod prelude {
     pub use crate::status::*;
     pub use crate::versioned::*;
     pub use crate::tenancy::*;
     pub use crate::realm::*;
+    pub use crate::user::*;
+    pub use crate::identity::*;
 }
 
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
