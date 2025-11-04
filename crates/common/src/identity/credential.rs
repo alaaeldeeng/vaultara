@@ -1,7 +1,8 @@
 use serde::{Serialize, Deserialize};
 use chrono::{DateTime, Utc};
-use crate::credential_type::CredentialType;
+use crate::prelude::credential_type::CredentialType;
 use serde_json::Value;
+use uuid::Uuid;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Credential {

@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WebauthnCredential {
-    pub id:: Uuid,
+    pub id: Uuid,
     pub user_id: Uuid,
     pub credential_id: String,
     pub public_key: Vec<u8>,
