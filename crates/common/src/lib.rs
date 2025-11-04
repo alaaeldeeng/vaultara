@@ -20,6 +20,7 @@ pub mod identity {
     pub mod credential;
     pub mod mfatotp;
     pub mod web_authn_credential;
+    pub mod recovery_code;
 }
 
 pub mod prelude {
