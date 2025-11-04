@@ -23,6 +23,12 @@ pub mod identity {
     pub mod recovery_code;
 }
 
+pub mod groups {
+    pub mod group;
+    pub mod group_attribute;
+    pub mod group_member;
+}
+
 pub mod prelude {
     pub use crate::status::*;
     pub use crate::versioned::*;
@@ -30,5 +36,6 @@ pub mod prelude {
     pub use crate::realm::*;
     pub use crate::user::*;
     pub use crate::identity::*;
+    pub use crate::groups::*;
 }
 
