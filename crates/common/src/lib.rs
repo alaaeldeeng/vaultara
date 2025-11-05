@@ -49,5 +49,6 @@ pub mod prelude {
     pub use crate::client::*;
     pub use crate::scope::*;
     pub use crate::tokens::*;
+    pub use crate::tenancy::*;
 }
 
