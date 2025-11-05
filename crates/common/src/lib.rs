@@ -68,6 +68,11 @@ pub mod scope {
     pub mod user_consent_scope;
 }
 
+pub mod sessions {
+    pub mod session_status;
+    pub mod session;
+}
+
 pub mod prelude {
     pub use crate::status::*;
     pub use crate::versioned::*;
@@ -81,5 +86,6 @@ pub mod prelude {
     pub use crate::permissions::*;
     pub use crate::client::*;
     pub use crate::scope::*;
+    pub use crate::sessions::*;
 }
 
