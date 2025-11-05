@@ -79,6 +79,14 @@ pub mod events {
     pub mod audit_event;
 }
 
+pub mod saas {
+    pub mod plan;
+    pub mod subscription;
+    pub mod usage_counter;
+    pub mod org_invitation;
+    pub mod api_key;
+}
+
 pub mod prelude {
     pub use crate::status::*;
     pub use crate::versioned::*;
@@ -94,6 +102,6 @@ pub mod prelude {
     pub use crate::scope::*;
     pub use crate::sessions::*;
     pub use crate::events::*;
-
+    pub use crate::saas::*;
 }
 
