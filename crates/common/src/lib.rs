@@ -35,6 +35,27 @@ pub mod groups {
     pub mod group_member;
 }
 
+pub mod roles {
+    pub mod role_scope;
+    pub mod role;
+    pub mod role_hierarchy;
+    pub mod user_role;
+    pub mod group_role;
+    pub mod resource;
+}
+
+pub mod permissions {
+    pub mod action;
+}
+
+pub mod client {
+    pub mod auth_method;
+    pub mod client;
+    pub mod client_grant_type;
+    pub mod client_redirect_uri;
+    pub mod client_secret;
+}
+
 pub mod prelude {
     pub use crate::status::*;
     pub use crate::versioned::*;
@@ -44,6 +65,8 @@ pub mod prelude {
     pub use crate::identity::*;
     pub use crate::external_identity::*;
     pub use crate::groups::*;
-
+    pub use crate::roles::*;
+    pub use crate::permissions::*;
+    pub use crate::client::*;
 }
 

@@ -2,7 +2,7 @@ use serde::{Serialize, Deserialize};
 use uuid::Uuid;
 use chrono::{DateTime, Utc};
 
-use crate::prelude::{Versioned, AuthMethod};
+use crate::{client::auth_method::AuthMethod, prelude::Versioned};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Client {
