@@ -69,6 +69,18 @@ pub mod scope {
     pub mod user_consent_scope;
 }
 
+pub mod token {
+    pub mod authorization_code;
+    pub mod access_token;
+    pub mod client_jwks;
+    pub mod device_code;
+    pub mod device_code_status;
+    pub mod jwk_key;
+    pub mod jwk_use;
+    pub mod refresh_token;
+    pub mod token_blacklist;
+}
+
 pub mod sessions {
     pub mod session_status;
     pub mod session;
@@ -104,5 +116,6 @@ pub mod prelude {
     pub use crate::sessions::*;
     pub use crate::events::*;
     pub use crate::saas::*;
+    pub use crate::token::*;
 }
 

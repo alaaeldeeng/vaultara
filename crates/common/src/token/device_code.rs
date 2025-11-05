@@ -2,7 +2,7 @@ use serde::{Serialize, Deserialize};
 use uuid::Uuid;
 use chrono::{DateTime, Utc};
 
-use crate::prelude::DeviceCodeStatus;
+use crate::token::device_code_status::DeviceCodeStatus;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeviceCode {
