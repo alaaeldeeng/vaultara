@@ -13,6 +13,7 @@ pub mod realm {
 pub mod user {
     pub mod user;
     pub mod user_profile_attribute;
+    pub mod user_current;
 }
 
 pub mod identity {
