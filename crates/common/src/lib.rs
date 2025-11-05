@@ -46,6 +46,10 @@ pub mod roles {
 
 pub mod permissions {
     pub mod action;
+    pub mod permission;
+    pub mod role_permission;
+    pub mod effect;
+    pub mod user_permission;
 }
 
 pub mod client {
