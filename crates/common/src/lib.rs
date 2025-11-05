@@ -56,6 +56,14 @@ pub mod client {
     pub mod client_secret;
 }
 
+pub mod scope {
+    pub mod client_scope;
+    pub mod scope;
+    pub mod scope_claim;
+    pub mod user_consent;
+    pub mod user_consent_scope;
+}
+
 pub mod prelude {
     pub use crate::status::*;
     pub use crate::versioned::*;
@@ -68,5 +76,6 @@ pub mod prelude {
     pub use crate::roles::*;
     pub use crate::permissions::*;
     pub use crate::client::*;
+    pub use crate::scope::*;
 }
 
