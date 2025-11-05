@@ -4,6 +4,11 @@ use chrono::{DateTime, Utc};
 
 use crate::{client::auth_method::AuthMethod, prelude::Versioned};
 
+pub mod auth_method;
+pub mod client_grant_type;
+pub mod client_redirect_uri;
+pub mod client_secret;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Client {
     pub id: Uuid,

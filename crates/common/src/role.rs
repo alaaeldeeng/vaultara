@@ -1,7 +1,14 @@
+
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::{prelude::Versioned, roles::role_scope::RoleScope};
+use crate::{prelude::Versioned, role::role_scope::RoleScope};
+
+pub mod role_scope;
+pub mod role_hierarchy;
+pub mod user_role;
+pub mod group_role;
+pub mod resource;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Role {

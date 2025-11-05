@@ -1,9 +1,8 @@
+
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
-
-use crate::prelude::session_status::SessionStatus;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Session {
@@ -18,4 +17,11 @@ pub struct Session {
     pub amr_json: Option<Value>,
     pub mfa_level: Option<String>,
     pub status: SessionStatus,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum SessionStatus {
+    Activate,
+    Terminated,
+    Expired,
 }

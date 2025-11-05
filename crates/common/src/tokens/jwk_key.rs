@@ -2,7 +2,7 @@ use serde::{Serialize, Deserialize};
 use uuid::Uuid;
 use chrono::{DateTime, Utc};
 
-use crate::token::jwk_use::JwkUse;
+use crate::tokens::jwk_use::JwkUse;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct JwkKey {

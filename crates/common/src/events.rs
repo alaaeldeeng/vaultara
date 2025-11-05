@@ -1,3 +1,4 @@
+
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -18,4 +19,27 @@ pub struct AuditEvent {
     pub reason: Option<String>,
     pub correlation_id: Option<Uuid>,
     pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LoginEvent {
+    pub id: Uuid,
+    pub realm_id: Uuid,
+    pub user_id: Option<Uuid>,
+    pub client_id: Option<Uuid>,
+    pub typ: LoginEventType,
+    pub ip: Option<String>,
+    pub user_agent: Option<String>,
+    pub metadata_json: Option<Value>,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum LoginEventType {
+    Login,
+    Logout,
+    MfaChallenge,
+    MfaSuccess,
+    MfaFailure,
+    FailedLogin
 }

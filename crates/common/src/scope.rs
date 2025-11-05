@@ -1,5 +1,11 @@
+
 use serde::{Serialize, Deserialize};
 use uuid::Uuid;
+
+pub mod client_scope;
+pub mod scope_claim;
+pub mod user_consent;
+pub mod user_consent_scope;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct  Scope {

@@ -14,3 +14,19 @@ pub struct Group {
     pub created_at: DateTime<Utc>,
     pub versioning: Versioned,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GroupAttribute {
+    pub id: Uuid,
+    pub group_id: Uuid,
+    pub key: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GroupMember {
+    pub group_id: Uuid,
+    pub user_id: Uuid,
+    pub joined_at: DateTime<Utc>,
+    pub left_at: Option<DateTime<Utc>>,
+}
