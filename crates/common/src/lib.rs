@@ -73,6 +73,12 @@ pub mod sessions {
     pub mod session;
 }
 
+pub mod events {
+    pub mod login_event_type;
+    pub mod login_event;
+    pub mod audit_event;
+}
+
 pub mod prelude {
     pub use crate::status::*;
     pub use crate::versioned::*;
@@ -87,5 +93,7 @@ pub mod prelude {
     pub use crate::client::*;
     pub use crate::scope::*;
     pub use crate::sessions::*;
+    pub use crate::events::*;
+
 }
 
