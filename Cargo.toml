@@ -2,11 +2,113 @@
 name = "vaultara"
 version = "0.1.0"
 edition = "2024"
-
-[workspace]
-members = ["crates/common", "crates/sql_db"]
-
-[workspace.dependencies]
+authors = ["Sergio Ribera"]
+description = "Enterprise-grade Identity and Access Management platform - Keycloak alternative in Rust"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/SergioRibera/vaultara"
+keywords = ["iam", "oauth2", "oidc", "authentication", "authorization"]
+categories = ["authentication", "web-programming"]
 
 [dependencies]
-serde_json = "1.0.145"
+# Web framework
+axum = { version = "0.8", features = ["macros", "json", "query"] }
+axum-extra = { version = "0.12", features = ["typed-header", "cookie"] }
+tower = { version = "0.5", features = ["util", "timeout"] }
+tower-http = { version = "0.6", features = [
+    "cors",
+    "trace",
+    "request-id",
+    "util",
+    "timeout",
+] }
+
+# Async trait support
+async-trait = "0.1"
+
+# Email
+lettre = { version = "0.11", default-features = false, features = [
+    "tokio1-rustls-tls",
+    "smtp-transport",
+    "builder",
+] }
+hyper = { version = "1.8", features = ["full"] }
+
+# Async runtime
+tokio = { version = "1.48", features = ["full", "macros"] }
+
+# Database
+sqlx = { version = "0.8", features = [
+    "runtime-tokio",
+    "postgres",
+    "uuid",
+    "chrono",
+    "json",
+    "migrate",
+] }
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Authentication & Security
+jsonwebtoken = { version = "10.2", features = ["rust_crypto"] }
+argon2 = "0.5"
+rand = "0.9"
+base64 = "0.22"
+sha2 = "0.10"
+sha1 = "0.10"
+hmac = "0.12"
+hex = "0.4"
+
+# UUID
+uuid = { version = "1.18", features = ["v4", "v7", "serde"] }
+
+# Date/Time
+chrono = { version = "0.4", features = ["serde"] }
+
+# Configuration
+config = "0.15"
+dotenvy = "0.15"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# Validation
+validator = { version = "0.20", features = ["derive"] }
+lazy_static = "1.5"
+regex = "1.12"
+
+# Error handling
+thiserror = "2.0"
+anyhow = "1.0"
+
+# URL encoding
+urlencoding = "2.1"
+
+# Headers
+http = "1.4"
+
+# Documentation OpenAPI/Scalar
+aide = { version = "0.16.0-alpha.1", features = [
+    "axum",
+    "axum-extra",
+    "axum-extra-form",
+    "axum-extra-typed-routing",
+    "axum-form",
+    "axum-json",
+    "axum-multipart",
+    "axum-query",
+    "macros",
+    "swagger",
+] }
+schemars = { version = "1.1.0", features = ["chrono04", "uuid1"] }
+
+[dev-dependencies]
+tokio-test = "0.4"
+reqwest = { version = "0.12", features = ["json"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
