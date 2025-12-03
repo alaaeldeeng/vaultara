@@ -12,7 +12,6 @@ use aide::{
         routing::{delete, get, post},
     },
     openapi::{Info, OpenApi},
-    swagger::Swagger,
 };
 use axum::{
     Extension, Json, Router,
@@ -116,7 +115,7 @@ fn api_v1_router() -> ApiRouter<AppState> {
         // API Documentation
         .api_route(
             "/api/v1/docs",
-            get(Swagger::new("/api/v1/docs/openapi.json")
+            get(aide::scalar::Scalar::new("/api/v1/docs/openapi.json")
                 .with_title("Vaultara API Docs")
                 .axum_handler()),
         )

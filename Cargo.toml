@@ -136,7 +136,7 @@ aide = { version = "0.16.0-alpha.1", features = [
     "axum-multipart",
     "axum-query",
     "macros",
-    "swagger",
+    "scalar",
 ] }
 schemars.workspace = true
 
