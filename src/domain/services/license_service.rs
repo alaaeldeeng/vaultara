@@ -165,13 +165,13 @@ impl LicenseService {
             _ => return Ok(true),
         };
 
-        if let Some(max) = limit {
-            if current_count >= max as i64 {
-                return Err(ApiError::forbidden(format!(
-                    "License limit reached for {}: {} / {}",
-                    resource, current_count, max
-                )));
-            }
+        if let Some(max) = limit
+            && current_count >= max as i64
+        {
+            return Err(ApiError::forbidden(format!(
+                "License limit reached for {}: {} / {}",
+                resource, current_count, max
+            )));
         }
 
         Ok(true)

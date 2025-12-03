@@ -13,19 +13,15 @@ use crate::api::middleware::TenantScoped;
 #[derive(Debug, Clone, Serialize, JsonSchema, Deserialize, Type, PartialEq, Eq)]
 #[sqlx(type_name = "user_status", rename_all = "lowercase")]
 #[serde(rename_all = "lowercase")]
+#[derive(Default)]
 pub enum UserStatus {
     Active,
     Inactive,
     Suspended,
     #[serde(rename = "pending_verification")]
     #[sqlx(rename = "pending_verification")]
+    #[default]
     PendingVerification,
-}
-
-impl Default for UserStatus {
-    fn default() -> Self {
-        Self::PendingVerification
-    }
 }
 
 /// MFA type enum

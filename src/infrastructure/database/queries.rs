@@ -193,10 +193,9 @@ impl Database {
 
     /// Count all users across all tenants
     pub async fn count_all_users(&self) -> anyhow::Result<i64> {
-        let count: (i64,) =
-            sqlx::query_as("SELECT COUNT(*) FROM users WHERE deleted_at IS NULL")
-                .fetch_one(&self.pool)
-                .await?;
+        let count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM users WHERE deleted_at IS NULL")
+            .fetch_one(&self.pool)
+            .await?;
 
         Ok(count.0)
     }
@@ -290,11 +289,7 @@ impl Database {
             None => None,
         };
 
-        let status = request
-            .status
-            .as_ref()
-            .map(|s| s.as_str())
-            .unwrap_or("pending_verification");
+        let status = request.status.as_deref().unwrap_or("pending_verification");
 
         let user = sqlx::query_as::<_, User>(
             r#"
@@ -410,27 +405,27 @@ impl Database {
         .fetch_optional(&self.pool)
         .await?;
 
-        if let Some(user) = user {
-            if let Some(hash) = &user.password_hash {
-                if crate::domain::services::password_service::verify_password(password, hash)? {
-                    // Update last login
-                    sqlx::query(
+        if let Some(user) = user
+            && let Some(hash) = &user.password_hash
+        {
+            if crate::domain::services::password_service::verify_password(password, hash)? {
+                // Update last login
+                sqlx::query(
                         "UPDATE users SET last_login_at = NOW(), failed_login_attempts = 0 WHERE id = $1",
                     )
                     .bind(user.id)
                     .execute(&self.pool)
                     .await?;
 
-                    return Ok(Some(user));
-                } else {
-                    // Increment failed attempts
-                    sqlx::query(
+                return Ok(Some(user));
+            } else {
+                // Increment failed attempts
+                sqlx::query(
                         "UPDATE users SET failed_login_attempts = failed_login_attempts + 1 WHERE id = $1",
                     )
                     .bind(user.id)
                     .execute(&self.pool)
                     .await?;
-                }
             }
         }
 
@@ -1530,10 +1525,8 @@ impl Database {
         use rand::RngCore;
         let mut key_bytes = [0u8; 64];
         rand::rng().fill_bytes(&mut key_bytes);
-        let secret_key = base64::Engine::encode(
-            &base64::engine::general_purpose::URL_SAFE_NO_PAD,
-            &key_bytes,
-        );
+        let secret_key =
+            base64::Engine::encode(&base64::engine::general_purpose::URL_SAFE_NO_PAD, key_bytes);
 
         let key = sqlx::query_as::<_, JwtKey>(
             r#"
@@ -2597,7 +2590,7 @@ impl Database {
         .fetch_optional(&self.pool)
         .await?;
 
-        if let Some((user_id, tenant_id, email)) = &result {
+        if let Some((user_id, tenant_id, _email)) = &result {
             // Mark as verified
             sqlx::query(
                 "UPDATE email_verification_tokens SET verified_at = NOW() WHERE token_hash = $1",
@@ -2712,5 +2705,527 @@ impl Database {
         }
 
         Ok(false)
+    }
+}
+
+// ============================================
+// USER PERMISSION QUERIES (for integration)
+// ============================================
+
+impl Database {
+    /// Get all permissions for a user (through roles)
+    pub async fn get_user_permissions(
+        &self,
+        tenant_id: Uuid,
+        user_id: Uuid,
+    ) -> anyhow::Result<Vec<Permission>> {
+        let permissions = sqlx::query_as::<_, Permission>(
+            r#"
+            SELECT DISTINCT p.* FROM permissions p
+            INNER JOIN role_permissions rp ON p.id = rp.permission_id
+            INNER JOIN roles r ON rp.role_id = r.id
+            INNER JOIN user_roles ur ON r.id = ur.role_id
+            WHERE ur.user_id = $1 
+              AND p.tenant_id = $2 
+              AND p.deleted_at IS NULL
+              AND r.deleted_at IS NULL
+              AND (ur.valid_until IS NULL OR ur.valid_until > NOW())
+            UNION
+            SELECT DISTINCT p.* FROM permissions p
+            INNER JOIN role_permissions rp ON p.id = rp.permission_id
+            INNER JOIN roles r ON rp.role_id = r.id
+            INNER JOIN group_roles gr ON r.id = gr.role_id
+            INNER JOIN user_groups ug ON gr.group_id = ug.group_id
+            WHERE ug.user_id = $1 
+              AND p.tenant_id = $2 
+              AND p.deleted_at IS NULL
+              AND r.deleted_at IS NULL
+            "#,
+        )
+        .bind(user_id)
+        .bind(tenant_id)
+        .fetch_all(&self.pool)
+        .await?;
+
+        Ok(permissions)
+    }
+
+    /// Validate a global session token
+    pub async fn validate_global_session(
+        &self,
+        token: &str,
+    ) -> anyhow::Result<Option<GlobalSession>> {
+        use sha2::{Digest, Sha256};
+        let token_hash = hex::encode(Sha256::digest(token.as_bytes()));
+
+        let session = sqlx::query_as::<_, GlobalSession>(
+            r#"
+            SELECT * FROM global_sessions 
+            WHERE session_token_hash = $1 
+              AND is_active = true 
+              AND expires_at > NOW()
+            "#,
+        )
+        .bind(&token_hash)
+        .fetch_optional(&self.pool)
+        .await?;
+
+        // Update last activity if session found
+        if let Some(ref s) = session {
+            sqlx::query("UPDATE global_sessions SET last_activity_at = NOW() WHERE id = $1")
+                .bind(s.id)
+                .execute(&self.pool)
+                .await?;
+        }
+
+        Ok(session)
+    }
+}
+
+// ============================================
+// PLUGIN QUERIES
+// ============================================
+
+impl Database {
+    /// List all plugins with optional filters
+    pub async fn list_plugins(
+        &self,
+        plugin_type: Option<PluginType>,
+        status: Option<PluginStatus>,
+        runtime: Option<PluginRuntime>,
+        limit: i64,
+        offset: i64,
+    ) -> anyhow::Result<Vec<Plugin>> {
+        let plugins = sqlx::query_as::<_, Plugin>(
+            r#"
+            SELECT * FROM plugins
+            WHERE ($1::plugin_type IS NULL OR plugin_type = $1)
+            AND ($2::plugin_status IS NULL OR status = $2)
+            AND ($3::plugin_runtime IS NULL OR runtime = $3)
+            ORDER BY installed_at DESC
+            LIMIT $4 OFFSET $5
+            "#,
+        )
+        .bind(plugin_type)
+        .bind(status)
+        .bind(runtime)
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(&self.pool)
+        .await?;
+
+        Ok(plugins)
+    }
+
+    /// Count plugins with optional filters
+    pub async fn count_plugins(
+        &self,
+        plugin_type: Option<PluginType>,
+        status: Option<PluginStatus>,
+        runtime: Option<PluginRuntime>,
+    ) -> anyhow::Result<i64> {
+        let count: (i64,) = sqlx::query_as(
+            r#"
+            SELECT COUNT(*) FROM plugins
+            WHERE ($1::plugin_type IS NULL OR plugin_type = $1)
+            AND ($2::plugin_status IS NULL OR status = $2)
+            AND ($3::plugin_runtime IS NULL OR runtime = $3)
+            "#,
+        )
+        .bind(plugin_type)
+        .bind(status)
+        .bind(runtime)
+        .fetch_one(&self.pool)
+        .await?;
+
+        Ok(count.0)
+    }
+
+    /// Get a plugin by ID
+    pub async fn get_plugin_by_id(&self, plugin_id: Uuid) -> anyhow::Result<Option<Plugin>> {
+        let plugin = sqlx::query_as::<_, Plugin>("SELECT * FROM plugins WHERE id = $1")
+            .bind(plugin_id)
+            .fetch_optional(&self.pool)
+            .await?;
+
+        Ok(plugin)
+    }
+
+    /// Get a plugin by name
+    pub async fn get_plugin_by_name(&self, name: &str) -> anyhow::Result<Option<Plugin>> {
+        let plugin = sqlx::query_as::<_, Plugin>("SELECT * FROM plugins WHERE name = $1")
+            .bind(name)
+            .fetch_optional(&self.pool)
+            .await?;
+
+        Ok(plugin)
+    }
+
+    /// Create a new plugin
+    pub async fn create_plugin(&self, manifest: &PluginManifest) -> anyhow::Result<Plugin> {
+        let plugin = sqlx::query_as::<_, Plugin>(
+            r#"
+            INSERT INTO plugins (
+                name, display_name, description, version, author, homepage_url,
+                plugin_type, runtime, config_schema, default_config, entry_point,
+                required_permissions, status
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'disabled')
+            RETURNING *
+            "#,
+        )
+        .bind(&manifest.name)
+        .bind(&manifest.display_name)
+        .bind(&manifest.description)
+        .bind(&manifest.version)
+        .bind(&manifest.author)
+        .bind(&manifest.homepage_url)
+        .bind(&manifest.plugin_type)
+        .bind(&manifest.runtime)
+        .bind(
+            manifest
+                .config_schema
+                .clone()
+                .unwrap_or(serde_json::json!({})),
+        )
+        .bind(
+            manifest
+                .default_config
+                .clone()
+                .unwrap_or(serde_json::json!({})),
+        )
+        .bind(&manifest.entry_point)
+        .bind(&manifest.required_permissions)
+        .fetch_one(&self.pool)
+        .await?;
+
+        Ok(plugin)
+    }
+
+    /// Update plugin status
+    pub async fn update_plugin_status(
+        &self,
+        plugin_id: Uuid,
+        status: PluginStatus,
+    ) -> anyhow::Result<Option<Plugin>> {
+        let plugin = sqlx::query_as::<_, Plugin>(
+            "UPDATE plugins SET status = $2, updated_at = NOW() WHERE id = $1 RETURNING *",
+        )
+        .bind(plugin_id)
+        .bind(status)
+        .fetch_optional(&self.pool)
+        .await?;
+
+        Ok(plugin)
+    }
+
+    /// Set plugin as global (available to all tenants)
+    pub async fn set_plugin_global(&self, plugin_id: Uuid, is_global: bool) -> anyhow::Result<()> {
+        // We use a metadata field or a separate table for this
+        // For simplicity, use a jsonb metadata field
+        sqlx::query(
+            r#"
+            UPDATE plugins 
+            SET default_config = jsonb_set(
+                COALESCE(default_config, '{}'::jsonb), 
+                '{__is_global}', 
+                $2::jsonb
+            ),
+            updated_at = NOW()
+            WHERE id = $1
+            "#,
+        )
+        .bind(plugin_id)
+        .bind(serde_json::json!(is_global))
+        .execute(&self.pool)
+        .await?;
+
+        Ok(())
+    }
+
+    /// List global plugins
+    pub async fn list_global_plugins(&self) -> anyhow::Result<Vec<Plugin>> {
+        let plugins = sqlx::query_as::<_, Plugin>(
+            r#"
+            SELECT * FROM plugins 
+            WHERE status = 'enabled'
+            AND (default_config->>'__is_global')::boolean = true
+            ORDER BY installed_at DESC
+            "#,
+        )
+        .fetch_all(&self.pool)
+        .await?;
+
+        Ok(plugins)
+    }
+
+    /// Delete a plugin
+    pub async fn delete_plugin(&self, plugin_id: Uuid) -> anyhow::Result<()> {
+        sqlx::query("DELETE FROM plugins WHERE id = $1")
+            .bind(plugin_id)
+            .execute(&self.pool)
+            .await?;
+
+        Ok(())
+    }
+
+    /// Delete all plugin instances for a plugin
+    pub async fn delete_plugin_instances(&self, plugin_id: Uuid) -> anyhow::Result<()> {
+        sqlx::query("DELETE FROM plugin_instances WHERE plugin_id = $1")
+            .bind(plugin_id)
+            .execute(&self.pool)
+            .await?;
+
+        Ok(())
+    }
+
+    /// List plugin instances for a tenant
+    pub async fn list_tenant_plugin_instances(
+        &self,
+        tenant_id: Uuid,
+    ) -> anyhow::Result<Vec<PluginInstance>> {
+        let instances = sqlx::query_as::<_, PluginInstance>(
+            "SELECT * FROM plugin_instances WHERE tenant_id = $1 ORDER BY priority DESC",
+        )
+        .bind(tenant_id)
+        .fetch_all(&self.pool)
+        .await?;
+
+        Ok(instances)
+    }
+
+    /// Get a plugin instance
+    pub async fn get_plugin_instance(
+        &self,
+        plugin_id: Uuid,
+        tenant_id: Uuid,
+    ) -> anyhow::Result<Option<PluginInstance>> {
+        let instance = sqlx::query_as::<_, PluginInstance>(
+            "SELECT * FROM plugin_instances WHERE plugin_id = $1 AND tenant_id = $2",
+        )
+        .bind(plugin_id)
+        .bind(tenant_id)
+        .fetch_optional(&self.pool)
+        .await?;
+
+        Ok(instance)
+    }
+
+    /// Create a plugin instance for a tenant
+    pub async fn create_plugin_instance(
+        &self,
+        plugin_id: Uuid,
+        tenant_id: Uuid,
+        config: serde_json::Value,
+    ) -> anyhow::Result<PluginInstance> {
+        let instance = sqlx::query_as::<_, PluginInstance>(
+            r#"
+            INSERT INTO plugin_instances (plugin_id, tenant_id, config, is_enabled, priority)
+            VALUES ($1, $2, $3, true, 0)
+            RETURNING *
+            "#,
+        )
+        .bind(plugin_id)
+        .bind(tenant_id)
+        .bind(config)
+        .fetch_one(&self.pool)
+        .await?;
+
+        Ok(instance)
+    }
+
+    /// Update plugin instance configuration
+    pub async fn update_plugin_instance_config(
+        &self,
+        plugin_id: Uuid,
+        tenant_id: Uuid,
+        config: serde_json::Value,
+    ) -> anyhow::Result<Option<PluginInstance>> {
+        let instance = sqlx::query_as::<_, PluginInstance>(
+            r#"
+            UPDATE plugin_instances 
+            SET config = $3, updated_at = NOW()
+            WHERE plugin_id = $1 AND tenant_id = $2
+            RETURNING *
+            "#,
+        )
+        .bind(plugin_id)
+        .bind(tenant_id)
+        .bind(config)
+        .fetch_optional(&self.pool)
+        .await?;
+
+        Ok(instance)
+    }
+
+    /// Update plugin instance status
+    pub async fn update_plugin_instance_status(
+        &self,
+        plugin_id: Uuid,
+        tenant_id: Uuid,
+        enabled: bool,
+        priority: i32,
+    ) -> anyhow::Result<Option<PluginInstance>> {
+        let instance = sqlx::query_as::<_, PluginInstance>(
+            r#"
+            UPDATE plugin_instances 
+            SET is_enabled = $3, priority = $4, updated_at = NOW()
+            WHERE plugin_id = $1 AND tenant_id = $2
+            RETURNING *
+            "#,
+        )
+        .bind(plugin_id)
+        .bind(tenant_id)
+        .bind(enabled)
+        .bind(priority)
+        .fetch_optional(&self.pool)
+        .await?;
+
+        Ok(instance)
+    }
+
+    /// Delete a plugin instance
+    pub async fn delete_plugin_instance(
+        &self,
+        plugin_id: Uuid,
+        tenant_id: Uuid,
+    ) -> anyhow::Result<()> {
+        sqlx::query("DELETE FROM plugin_instances WHERE plugin_id = $1 AND tenant_id = $2")
+            .bind(plugin_id)
+            .bind(tenant_id)
+            .execute(&self.pool)
+            .await?;
+
+        Ok(())
+    }
+
+    /// Get enabled plugin instances for a tenant (for hook execution)
+    pub async fn get_enabled_plugins_for_tenant(
+        &self,
+        tenant_id: Uuid,
+        plugin_type: Option<PluginType>,
+    ) -> anyhow::Result<Vec<(Plugin, PluginInstance)>> {
+        let rows = sqlx::query(
+            r#"
+            SELECT 
+                p.id as p_id, p.name as p_name, p.display_name as p_display_name,
+                p.description as p_description, p.version as p_version, p.author as p_author,
+                p.homepage_url as p_homepage_url, p.plugin_type as p_plugin_type, 
+                p.runtime as p_runtime, p.config_schema as p_config_schema,
+                p.default_config as p_default_config, p.entry_point as p_entry_point,
+                p.required_permissions as p_required_permissions, p.status as p_status,
+                p.error_message as p_error_message, p.invocation_count as p_invocation_count,
+                p.last_invoked_at as p_last_invoked_at, p.average_latency_ms as p_average_latency_ms,
+                p.installed_at as p_installed_at, p.updated_at as p_updated_at,
+                p.installed_by as p_installed_by,
+                pi.id as pi_id, pi.plugin_id as pi_plugin_id, pi.tenant_id as pi_tenant_id,
+                pi.config as pi_config, pi.is_enabled as pi_is_enabled, pi.priority as pi_priority,
+                pi.created_at as pi_created_at, pi.updated_at as pi_updated_at,
+                pi.created_by as pi_created_by
+            FROM plugins p
+            INNER JOIN plugin_instances pi ON p.id = pi.plugin_id
+            WHERE pi.tenant_id = $1 
+            AND pi.is_enabled = true
+            AND p.status = 'enabled'
+            AND ($2::plugin_type IS NULL OR p.plugin_type = $2)
+            ORDER BY pi.priority DESC
+            "#,
+        )
+        .bind(tenant_id)
+        .bind(plugin_type)
+        .fetch_all(&self.pool)
+        .await?;
+
+        let mut results = Vec::new();
+        for row in rows {
+            let plugin = Plugin {
+                id: row.get("p_id"),
+                name: row.get("p_name"),
+                display_name: row.get("p_display_name"),
+                description: row.get("p_description"),
+                version: row.get("p_version"),
+                author: row.get("p_author"),
+                homepage_url: row.get("p_homepage_url"),
+                plugin_type: row.get("p_plugin_type"),
+                runtime: row.get("p_runtime"),
+                config_schema: row.get("p_config_schema"),
+                default_config: row.get("p_default_config"),
+                entry_point: row.get("p_entry_point"),
+                required_permissions: row.get("p_required_permissions"),
+                status: row.get("p_status"),
+                error_message: row.get("p_error_message"),
+                invocation_count: row.get("p_invocation_count"),
+                last_invoked_at: row.get("p_last_invoked_at"),
+                average_latency_ms: row.get("p_average_latency_ms"),
+                installed_at: row.get("p_installed_at"),
+                updated_at: row.get("p_updated_at"),
+                installed_by: row.get("p_installed_by"),
+            };
+
+            let instance = PluginInstance {
+                id: row.get("pi_id"),
+                plugin_id: row.get("pi_plugin_id"),
+                tenant_id: row.get("pi_tenant_id"),
+                config: row.get("pi_config"),
+                is_enabled: row.get("pi_is_enabled"),
+                priority: row.get("pi_priority"),
+                created_at: row.get("pi_created_at"),
+                updated_at: row.get("pi_updated_at"),
+                created_by: row.get("pi_created_by"),
+            };
+
+            results.push((plugin, instance));
+        }
+
+        Ok(results)
+    }
+
+    /// Log a plugin event
+    pub async fn log_plugin_event(
+        &self,
+        plugin_id: Uuid,
+        tenant_id: Option<Uuid>,
+        event_type: &str,
+        event_data: serde_json::Value,
+        success: bool,
+        error_message: Option<&str>,
+        result_data: serde_json::Value,
+        duration_ms: i32,
+    ) -> anyhow::Result<()> {
+        sqlx::query(
+            r#"
+            INSERT INTO plugin_events (
+                plugin_id, tenant_id, event_type, event_data,
+                completed_at, duration_ms, success, error_message, result_data
+            ) VALUES ($1, $2, $3, $4, NOW(), $5, $6, $7, $8)
+            "#,
+        )
+        .bind(plugin_id)
+        .bind(tenant_id)
+        .bind(event_type)
+        .bind(event_data)
+        .bind(duration_ms)
+        .bind(success)
+        .bind(error_message)
+        .bind(result_data)
+        .execute(&self.pool)
+        .await?;
+
+        // Update plugin metrics - calculate running average correctly
+        // Formula: new_avg = old_avg + (new_value - old_avg) / (count + 1)
+        sqlx::query(
+            r#"
+            UPDATE plugins SET
+                last_invoked_at = NOW(),
+                average_latency_ms = average_latency_ms + ($2 - average_latency_ms) / (invocation_count + 1),
+                invocation_count = invocation_count + 1
+            WHERE id = $1
+            "#,
+        )
+        .bind(plugin_id)
+        .bind(duration_ms as f64)
+        .execute(&self.pool)
+        .await?;
+
+        Ok(())
     }
 }

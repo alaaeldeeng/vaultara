@@ -1,0 +1,104 @@
+name: SDK - Build and Test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'crates/vaultara-sdk/**'
+      - 'crates/vaultara-types/**'
+      - 'crates/vaultara-sdk-nodejs/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'crates/vaultara-sdk/**'
+      - 'crates/vaultara-types/**'
+      - 'crates/vaultara-sdk-nodejs/**'
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # Build and test Rust SDK
+  rust-sdk:
+    name: Rust SDK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build SDK
+        run: cargo build -p vaultara-sdk --all-features
+
+      - name: Run tests
+        run: cargo test -p vaultara-sdk --all-features
+
+      - name: Check formatting
+        run: cargo fmt -p vaultara-sdk -- --check
+
+      - name: Clippy
+        run: cargo clippy -p vaultara-sdk --all-features -- -D warnings
+
+  # Build and test shared types
+  types:
+    name: Shared Types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build types
+        run: cargo build -p vaultara-types --all-features
+
+      - name: Run tests
+        run: cargo test -p vaultara-types --all-features
+
+  # Build Python SDK
+  python-sdk:
+    name: Python SDK
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.9', '3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install maturin
+        run: pip install maturin
+
+      - name: Build Python wheel
+        working-directory: crates/vaultara-sdk
+        run: maturin build --features python
+
+  # Build Node.js SDK
+  nodejs-sdk:
+    name: Node.js SDK
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: ['20', '22']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }} 
+
+      - name: Install dependencies
+        working-directory: crates/vaultara-sdk-nodejs
+        run: npm install
+
+      - name: Build
+        working-directory: crates/vaultara-sdk-nodejs
+        run: npm run build

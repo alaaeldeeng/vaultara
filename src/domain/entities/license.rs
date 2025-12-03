@@ -10,7 +10,9 @@ use uuid::Uuid;
 #[derive(Debug, Clone, Serialize, JsonSchema, Deserialize, Type, PartialEq, Eq)]
 #[sqlx(type_name = "license_tier", rename_all = "lowercase")]
 #[serde(rename_all = "lowercase")]
+#[derive(Default)]
 pub enum LicenseTier {
+    #[default]
     Free,
     Starter,
     Professional,
@@ -18,27 +20,17 @@ pub enum LicenseTier {
     Founder,
 }
 
-impl Default for LicenseTier {
-    fn default() -> Self {
-        Self::Free
-    }
-}
-
 /// License status enum
 #[derive(Debug, Clone, Serialize, JsonSchema, Deserialize, Type, PartialEq, Eq)]
 #[sqlx(type_name = "license_status", rename_all = "lowercase")]
 #[serde(rename_all = "lowercase")]
+#[derive(Default)]
 pub enum LicenseStatus {
+    #[default]
     Active,
     Expired,
     Suspended,
     Cancelled,
-}
-
-impl Default for LicenseStatus {
-    fn default() -> Self {
-        Self::Active
-    }
 }
 
 /// License features configuration

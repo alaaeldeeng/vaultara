@@ -131,7 +131,10 @@ pub async fn detailed_health_check(State(state): State<AppState>) -> Json<Detail
         ComponentHealth {
             status: "configured".to_string(),
             latency_ms: None,
-            details: Some(format!("provider: {}", state.config.email.provider)),
+            details: Some(format!(
+                "smtp: {}:{}",
+                state.config.email.smtp_host, state.config.email.smtp_port
+            )),
         }
     } else {
         ComponentHealth {

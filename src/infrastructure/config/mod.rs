@@ -43,26 +43,25 @@ pub struct SecurityConfig {
 }
 
 /// Email service configuration
+///
+/// Vaultara uses generic SMTP for email delivery, making it compatible
+/// with any email provider (Gmail, Outlook, SendGrid, AWS SES, Mailgun, etc.)
 #[derive(Debug, Clone, Deserialize)]
 pub struct EmailConfig {
-    /// Email provider: "smtp", "sendgrid", "ses", "mock"
-    pub provider: String,
     /// From email address
     pub from_email: String,
     /// From display name
     pub from_name: String,
-    /// SMTP host
+    /// SMTP host (e.g., smtp.gmail.com, smtp.sendgrid.net, email-smtp.us-east-1.amazonaws.com)
     pub smtp_host: String,
-    /// SMTP port
+    /// SMTP port (typically 587 for TLS, 465 for SSL, 25 for plain)
     pub smtp_port: u16,
-    /// SMTP username
+    /// SMTP username (for SendGrid, use "apikey")
     pub smtp_username: String,
-    /// SMTP password
+    /// SMTP password (or API key for services like SendGrid)
     pub smtp_password: String,
-    /// SMTP use TLS
+    /// SMTP use TLS (recommended for security)
     pub smtp_tls: bool,
-    /// SendGrid API key
-    pub sendgrid_api_key: String,
     /// Enable email sending (false = log only)
     pub enabled: bool,
 }
@@ -121,7 +120,6 @@ impl Config {
         };
 
         let email = EmailConfig {
-            provider: env::var("EMAIL_PROVIDER").unwrap_or_else(|_| "smtp".to_string()),
             from_email: env::var("EMAIL_FROM_ADDRESS")
                 .unwrap_or_else(|_| "noreply@vaultara.local".to_string()),
             from_name: env::var("EMAIL_FROM_NAME").unwrap_or_else(|_| "Vaultara".to_string()),
@@ -134,7 +132,6 @@ impl Config {
             smtp_tls: env::var("SMTP_TLS")
                 .unwrap_or_else(|_| "true".to_string())
                 .parse()?,
-            sendgrid_api_key: env::var("SENDGRID_API_KEY").unwrap_or_default(),
             enabled: env::var("EMAIL_ENABLED")
                 .unwrap_or_else(|_| "false".to_string())
                 .parse()?,

@@ -174,10 +174,10 @@ impl SetupService {
             .map_err(|e| ApiError::internal(e.to_string()))?;
 
         // Clean up default master tenant if different from new tenant
-        if tenant.slug != "master" {
-            if let Ok(default_tenant_id) = Uuid::parse_str(DEFAULT_MASTER_TENANT_ID) {
-                self.db.delete_tenant(default_tenant_id).await.ok(); // Ignore errors
-            }
+        if tenant.slug != "master"
+            && let Ok(default_tenant_id) = Uuid::parse_str(DEFAULT_MASTER_TENANT_ID)
+        {
+            self.db.delete_tenant(default_tenant_id).await.ok(); // Ignore errors
         }
 
         Ok(SetupResponse {

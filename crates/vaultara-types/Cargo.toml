@@ -1,0 +1,21 @@
+[package]
+name = "vaultara-types"
+version = "0.1.0"
+edition = "2024"
+description = "Shared types for Vaultara IAM platform"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/RustLangES/vaultara"
+keywords = ["iam", "oauth2", "types"]
+categories = ["authentication", "data-structures"]
+
+[features]
+default = []
+serde = ["dep:serde", "dep:serde_json"]
+schema = ["dep:schemars"]
+
+[dependencies]
+chrono.workspace = true
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+schemars = { workspace = true, optional = true }
+uuid.workspace = true

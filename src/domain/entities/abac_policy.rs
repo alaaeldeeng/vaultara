@@ -11,31 +11,23 @@ use uuid::Uuid;
 #[derive(Debug, Clone, Serialize, JsonSchema, OperationIo, Deserialize, Type, PartialEq, Eq)]
 #[sqlx(type_name = "policy_effect", rename_all = "lowercase")]
 #[serde(rename_all = "lowercase")]
+#[derive(Default)]
 pub enum PolicyEffect {
+    #[default]
     Allow,
     Deny,
-}
-
-impl Default for PolicyEffect {
-    fn default() -> Self {
-        Self::Allow
-    }
 }
 
 /// Policy status enum
 #[derive(Debug, Clone, Serialize, JsonSchema, OperationIo, Deserialize, Type, PartialEq, Eq)]
 #[sqlx(type_name = "policy_status", rename_all = "lowercase")]
 #[serde(rename_all = "lowercase")]
+#[derive(Default)]
 pub enum PolicyStatus {
+    #[default]
     Active,
     Inactive,
     Testing,
-}
-
-impl Default for PolicyStatus {
-    fn default() -> Self {
-        Self::Active
-    }
 }
 
 /// ABAC Policy entity

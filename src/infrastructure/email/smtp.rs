@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use lettre::{
     AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor,
-    message::{header::ContentType, Mailbox, MultiPart, SinglePart},
+    message::{Mailbox, MultiPart, SinglePart, header::ContentType},
     transport::smtp::authentication::Credentials,
 };
 
@@ -22,10 +22,8 @@ pub struct SmtpEmailService {
 impl SmtpEmailService {
     /// Create a new SMTP email service
     pub fn new(config: &EmailConfig) -> Self {
-        let credentials = Credentials::new(
-            config.smtp_username.clone(),
-            config.smtp_password.clone(),
-        );
+        let credentials =
+            Credentials::new(config.smtp_username.clone(), config.smtp_password.clone());
 
         // Build transport with TLS if configured, otherwise use dangerous (plaintext) transport for local development only
         let transport = if config.smtp_tls {
@@ -55,7 +53,7 @@ impl SmtpEmailService {
     }
 
     /// Build the from mailbox
-    fn from_mailbox(&self) -> Result<Mailbox, EmailError> {
+    fn mailbox_from(&self) -> Result<Mailbox, EmailError> {
         format!("{} <{}>", self.from_name, self.from_email)
             .parse()
             .map_err(|e| EmailError::ConfigError(format!("Invalid from address: {}", e)))
@@ -176,9 +174,18 @@ impl SmtpEmailService {
                 (text, html)
             }
             EmailTemplate::LoginAlert => {
-                let ip = vars.get("ip_address").cloned().unwrap_or_else(|| "Unknown".to_string());
-                let device = vars.get("device").cloned().unwrap_or_else(|| "Unknown device".to_string());
-                let time = vars.get("time").cloned().unwrap_or_else(|| "Just now".to_string());
+                let ip = vars
+                    .get("ip_address")
+                    .cloned()
+                    .unwrap_or_else(|| "Unknown".to_string());
+                let device = vars
+                    .get("device")
+                    .cloned()
+                    .unwrap_or_else(|| "Unknown device".to_string());
+                let time = vars
+                    .get("time")
+                    .cloned()
+                    .unwrap_or_else(|| "Just now".to_string());
                 let text = format!(
                     "New Login Detected\n\nA new login was detected on your account:\n\nDevice: {}\nIP Address: {}\nTime: {}\n\nIf this wasn't you, please change your password immediately.\n\n- The {} Team",
                     device, ip, time, app_name
@@ -208,7 +215,10 @@ impl SmtpEmailService {
             }
             _ => {
                 // Generic template
-                let message = vars.get("message").cloned().unwrap_or_else(|| "You have a new notification.".to_string());
+                let message = vars
+                    .get("message")
+                    .cloned()
+                    .unwrap_or_else(|| "You have a new notification.".to_string());
                 (message.clone(), format!("<p>{}</p>", message))
             }
         }
@@ -218,7 +228,7 @@ impl SmtpEmailService {
 #[async_trait::async_trait]
 impl EmailService for SmtpEmailService {
     async fn send(&self, message: EmailMessage) -> Result<(), EmailError> {
-        let from = self.from_mailbox()?;
+        let from = self.mailbox_from()?;
         let to = Self::to_mailbox(&message.to, message.to_name.as_deref())?;
 
         let mut email_builder = Message::builder()
@@ -237,18 +247,18 @@ impl EmailService for SmtpEmailService {
 
         // Add CC recipients
         for cc in &message.cc {
-            email_builder = email_builder.cc(
-                cc.parse()
-                    .map_err(|e| EmailError::InvalidRecipient(format!("Invalid CC: {}", e)))?,
-            );
+            email_builder = email_builder.cc(cc
+                .parse()
+                .map_err(|e| EmailError::InvalidRecipient(format!("Invalid CC: {}", e)))?);
         }
 
         // Add BCC recipients
         for bcc in &message.bcc {
-            email_builder = email_builder.bcc(
-                bcc.parse()
-                    .map_err(|e| EmailError::InvalidRecipient(format!("Invalid BCC: {}", e)))?,
-            );
+            email_builder =
+                email_builder
+                    .bcc(bcc.parse().map_err(|e| {
+                        EmailError::InvalidRecipient(format!("Invalid BCC: {}", e))
+                    })?);
         }
 
         // Build message body

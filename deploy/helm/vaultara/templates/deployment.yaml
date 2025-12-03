@@ -1,0 +1,157 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "vaultara.fullname" . }}
+  labels:
+    {{- include "vaultara.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "vaultara.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "vaultara.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "vaultara.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- with .Values.initContainers }}
+      initContainers:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ .Chart.Name }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.config.server.port }}
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          env:
+            - name: SERVER_HOST
+              value: {{ .Values.config.server.host | quote }}
+            - name: SERVER_PORT
+              value: {{ .Values.config.server.port | quote }}
+            - name: EXTERNAL_URL
+              value: {{ include "vaultara.externalUrl" . | quote }}
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "vaultara.fullname" . }}-secrets
+                  key: database-url
+            - name: DATABASE_MAX_CONNECTIONS
+              value: {{ .Values.config.database.maxConnections | quote }}
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "vaultara.fullname" . }}-secrets
+                  key: jwt-secret
+            - name: JWT_ISSUER
+              value: {{ .Values.config.security.jwtIssuer | default (include "vaultara.externalUrl" .) | quote }}
+            - name: ACCESS_TOKEN_LIFETIME
+              value: {{ .Values.config.security.accessTokenLifetimeSeconds | quote }}
+            - name: REFRESH_TOKEN_LIFETIME
+              value: {{ .Values.config.security.refreshTokenLifetimeSeconds | quote }}
+            - name: ID_TOKEN_LIFETIME
+              value: {{ .Values.config.security.idTokenLifetimeSeconds | quote }}
+            - name: AUTHORIZATION_CODE_LIFETIME
+              value: {{ .Values.config.security.authorizationCodeLifetimeSeconds | quote }}
+            {{- if .Values.config.email.smtpHost }}
+            - name: EMAIL_PROVIDER
+              value: {{ .Values.config.email.provider | quote }}
+            - name: SMTP_HOST
+              value: {{ .Values.config.email.smtpHost | quote }}
+            - name: SMTP_PORT
+              value: {{ .Values.config.email.smtpPort | quote }}
+            - name: SMTP_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "vaultara.fullname" . }}-secrets
+                  key: smtp-username
+            - name: SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "vaultara.fullname" . }}-secrets
+                  key: smtp-password
+            - name: SMTP_TLS
+              value: {{ .Values.config.email.smtpTls | quote }}
+            - name: EMAIL_FROM
+              value: {{ .Values.config.email.fromEmail | quote }}
+            - name: EMAIL_FROM_NAME
+              value: {{ .Values.config.email.fromName | quote }}
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          {{- with .Values.extraVolumeMounts }}
+          volumeMounts:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+        {{- with .Values.sidecarContainers }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.extraVolumes }}
+      volumes:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if .Values.highAvailability.podAntiAffinity.enabled }}
+      {{- if not .Values.affinity }}
+      affinity:
+      {{- end }}
+        podAntiAffinity:
+          {{- if eq .Values.highAvailability.podAntiAffinity.type "hard" }}
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  {{- include "vaultara.selectorLabels" . | nindent 18 }}
+              topologyKey: kubernetes.io/hostname
+          {{- else }}
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    {{- include "vaultara.selectorLabels" . | nindent 20 }}
+                topologyKey: kubernetes.io/hostname
+          {{- end }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

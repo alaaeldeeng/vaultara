@@ -9,25 +9,25 @@ use thiserror::Error;
 pub enum EmailError {
     #[error("SMTP connection error: {0}")]
     SmtpConnection(String),
-    
+
     #[error("Authentication failed: {0}")]
     Authentication(String),
-    
+
     #[error("Invalid recipient: {0}")]
     InvalidRecipient(String),
-    
+
     #[error("Template not found: {0}")]
     TemplateNotFound(String),
-    
+
     #[error("Template rendering error: {0}")]
     TemplateRendering(String),
-    
+
     #[error("Rate limit exceeded")]
     RateLimitExceeded,
-    
+
     #[error("Provider error: {0}")]
     ProviderError(String),
-    
+
     #[error("Configuration error: {0}")]
     ConfigError(String),
 }
@@ -35,18 +35,14 @@ pub enum EmailError {
 /// Email provider types
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[derive(Default)]
 pub enum EmailProvider {
+    #[default]
     Smtp,
     SendGrid,
     Ses,
     Mailgun,
     Mock,
-}
-
-impl Default for EmailProvider {
-    fn default() -> Self {
-        Self::Smtp
-    }
 }
 
 /// Email message structure

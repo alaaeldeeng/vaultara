@@ -1,0 +1,47 @@
+[package]
+name = "vaultara-sdk"
+version = "0.1.0"
+edition = "2024"
+description = "Vaultara SDK - Client library for integrating with Vaultara IAM"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/RustLangES/vaultara"
+keywords = ["iam", "oauth2", "oidc", "authentication", "sdk"]
+categories = ["authentication", "web-programming"]
+readme = "README.md"
+
+[features]
+default = ["async"]
+async = ["tokio", "reqwest"]
+blocking = ["reqwest/blocking"]
+python = ["pyo3"]
+
+[dependencies]
+# HTTP client
+reqwest = { workspace = true, optional = true }
+
+# Async runtime
+tokio = { workspace = true, optional = true }
+
+# Serialization
+serde.workspace = true
+serde_json.workspace = true
+
+# UUID
+uuid.workspace = true
+
+# Date/Time
+chrono.workspace = true
+
+# Error handling
+thiserror.workspace = true
+
+# URL handling
+url = "2.5"
+
+# Python bindings (optional)
+pyo3 = { version = "0.27", features = ["extension-module"], optional = true }
+
+[dev-dependencies]
+axum = { version = "0.8", features = ["macros", "json", "query"] }
+tokio = { version = "1.48", features = ["full", "macros"] }
+wiremock = "0.6"

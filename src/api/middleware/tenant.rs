@@ -1,7 +1,7 @@
 //! Tenant isolation middleware
 
 use axum::{
-    extract::{Path, State, Request},
+    extract::{Path, Request, State},
     middleware::Next,
     response::Response,
 };
@@ -73,7 +73,10 @@ pub async fn verify_user_tenant(
 }
 
 /// Validate tenant access based on the authenticated user's tenant
-pub fn validate_tenant_access(user_tenant_id: Uuid, requested_tenant_id: Uuid) -> Result<(), ApiError> {
+pub fn validate_tenant_access(
+    user_tenant_id: Uuid,
+    requested_tenant_id: Uuid,
+) -> Result<(), ApiError> {
     // In a multi-tenant system, users can only access their own tenant
     // System admins might have cross-tenant access (implement based on roles)
     if user_tenant_id != requested_tenant_id {
@@ -96,7 +99,9 @@ impl TenantIsolation {
     /// Validate that a resource belongs to this tenant
     pub fn validate_resource<T: TenantScoped>(&self, resource: &T) -> Result<(), ApiError> {
         if resource.tenant_id() != self.tenant_id {
-            return Err(ApiError::forbidden("Resource does not belong to this tenant"));
+            return Err(ApiError::forbidden(
+                "Resource does not belong to this tenant",
+            ));
         }
         Ok(())
     }

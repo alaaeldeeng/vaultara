@@ -22,16 +22,12 @@ pub enum IdpType {
 #[derive(Debug, Clone, Serialize, JsonSchema, Deserialize, OperationIo, Type, PartialEq, Eq)]
 #[sqlx(type_name = "idp_status", rename_all = "lowercase")]
 #[serde(rename_all = "lowercase")]
+#[derive(Default)]
 pub enum IdpStatus {
     Active,
+    #[default]
     Inactive,
     Testing,
-}
-
-impl Default for IdpStatus {
-    fn default() -> Self {
-        Self::Inactive
-    }
 }
 
 /// Attribute mapping configuration

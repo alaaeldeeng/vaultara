@@ -43,15 +43,14 @@ impl IdpService {
 
         let all_providers = self.get_active_providers(tenant_id).await?;
 
-        if let Some(restrictions) = restrictions {
-            if let Some(allowed_ids) = restrictions.allowed_provider_ids {
-                if !allowed_ids.is_empty() {
-                    return Ok(all_providers
-                        .into_iter()
-                        .filter(|p| allowed_ids.contains(&p.id))
-                        .collect());
-                }
-            }
+        if let Some(restrictions) = restrictions
+            && let Some(allowed_ids) = restrictions.allowed_provider_ids
+            && !allowed_ids.is_empty()
+        {
+            return Ok(all_providers
+                .into_iter()
+                .filter(|p| allowed_ids.contains(&p.id))
+                .collect());
         }
 
         Ok(all_providers)
@@ -109,10 +108,10 @@ impl IdpService {
     pub async fn exchange_code(
         &self,
         provider_id: Uuid,
-        code: &str,
-        redirect_uri: &str,
+        _code: &str,
+        _redirect_uri: &str,
     ) -> Result<TokenExchangeResult, ApiError> {
-        let provider = self
+        let _provider = self
             .db
             .get_identity_provider_by_id(provider_id)
             .await

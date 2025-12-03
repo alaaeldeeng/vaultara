@@ -1,0 +1,27 @@
+[package]
+name = "vaultara-plugin-sdk"
+version = "0.1.0"
+edition = "2024"
+description = "Plugin SDK for extending Vaultara IAM platform"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/RustLangES/vaultara"
+keywords = ["iam", "plugin", "authentication"]
+categories = ["authentication", "development-tools"]
+readme = "README.md"
+
+[dependencies]
+# Serialization
+serde.workspace = true
+serde_json.workspace = true
+
+# UUID
+uuid.workspace = true
+
+# Date/Time
+chrono.workspace = true
+
+# Error handling
+thiserror.workspace = true
+
+# Shared types
+vaultara-types = { path = "../vaultara-types", features = ["serde"] }

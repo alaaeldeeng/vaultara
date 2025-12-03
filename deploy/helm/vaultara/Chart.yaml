@@ -1,0 +1,24 @@
+apiVersion: v2
+name: vaultara
+description: Enterprise Identity and Access Management platform
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - iam
+  - identity
+  - authentication
+  - authorization
+  - oauth2
+  - oidc
+maintainers:
+  - name: Vaultara Dev Team
+    email: contact@rustlang-es.org 
+home: https://github.com/RustLangES/vaultara
+sources:
+  - https://github.com/RustLangES/vaultara
+dependencies:
+  - name: postgresql
+    version: "~12.0"
+    repository: https://charts.bitnami.com/bitnami
+    condition: postgresql.enabled

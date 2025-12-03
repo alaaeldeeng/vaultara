@@ -15,8 +15,8 @@ This guide covers deploying Vaultara in various environments.
 
 ## Prerequisites
 
-- Rust 1.70+ (for building from source)
-- PostgreSQL 14+
+- Rust 1.91+ (for building from source)
+- PostgreSQL 17+
 - Docker & Docker Compose (for containerized deployment)
 
 ## Local Development
@@ -24,7 +24,7 @@ This guide covers deploying Vaultara in various environments.
 ### 1. Clone and Build
 
 ```bash
-git clone https://github.com/SergioRibera/vaultara.git
+git clone https://github.com/RustLangES/vaultara.git
 cd vaultara
 cargo build
 ```
@@ -39,7 +39,7 @@ docker run -d \
   -e POSTGRES_PASSWORD=postgres \
   -e POSTGRES_DB=vaultara \
   -p 5432:5432 \
-  postgres:16-alpine
+  postgres:17-alpine
 
 # Or using local PostgreSQL
 createdb vaultara
@@ -303,7 +303,7 @@ RUST_LOG=info,vaultara=info
 
 ### Metrics
 
-(Coming soon) Prometheus metrics endpoint at `/metrics`
+Prometheus metrics endpoint at `/metrics`
 
 ### Recommended Monitoring Stack
 
@@ -369,5 +369,5 @@ Error: Migration failed
 
 ### Getting Help
 
-- GitHub Issues: https://github.com/SergioRibera/vaultara/issues
-- Documentation: https://github.com/SergioRibera/vaultara/docs
+- GitHub Issues: https://github.com/RustLangES/vaultara/issues
+- Documentation: https://github.com/RustLangES/vaultara/docs

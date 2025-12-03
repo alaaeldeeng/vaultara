@@ -1,0 +1,179 @@
+# Vaultara Helm Chart Values
+
+# Replica configuration
+replicaCount: 1
+
+image:
+  repository: rustlanges/vaultara
+  pullPolicy: IfNotPresent
+  tag: ""  # Defaults to appVersion
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext:
+  fsGroup: 1000
+
+securityContext:
+  capabilities:
+    drop:
+      - ALL
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 1000
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+    # kubernetes.io/ingress.class: nginx
+    # kubernetes.io/tls-acme: "true"
+  hosts:
+    - host: vaultara.local
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+  tls: []
+  #  - secretName: vaultara-tls
+  #    hosts:
+  #      - vaultara.local
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+# Vaultara configuration
+config:
+  # Server configuration
+  server:
+    host: "0.0.0.0"
+    port: 8080
+    externalUrl: "http://localhost:8080"
+  
+  # Security configuration
+  security:
+    jwtSecret: ""  # Required - will be auto-generated if empty
+    jwtIssuer: ""  # Defaults to externalUrl
+    accessTokenLifetimeSeconds: 3600
+    refreshTokenLifetimeSeconds: 86400
+    idTokenLifetimeSeconds: 3600
+    authorizationCodeLifetimeSeconds: 600
+  
+  # Database configuration
+  database:
+    # If external database
+    url: ""
+    maxConnections: 10
+  
+  # Email configuration
+  email:
+    provider: "smtp"
+    smtpHost: ""
+    smtpPort: 587
+    smtpUsername: ""
+    smtpPassword: ""
+    smtpTls: true
+    fromEmail: "noreply@vaultara.io"
+    fromName: "Vaultara"
+
+# PostgreSQL subchart configuration
+postgresql:
+  enabled: true
+  auth:
+    username: vaultara
+    password: ""  # Will be auto-generated if empty
+    database: vaultara
+  primary:
+    persistence:
+      enabled: true
+      size: 8Gi
+
+# Kubernetes authentication webhook configuration
+webhook:
+  enabled: false
+  # Service type for external access
+  service:
+    type: ClusterIP
+    port: 8443
+  # TLS configuration
+  tls:
+    enabled: true
+    certSecretName: vaultara-webhook-tls
+    # Auto-generate self-signed cert
+    autoGenerate: true
+
+# High availability configuration
+highAvailability:
+  enabled: false
+  # PodDisruptionBudget
+  pdb:
+    enabled: true
+    minAvailable: 1
+  # Anti-affinity
+  podAntiAffinity:
+    enabled: true
+    type: soft  # soft or hard
+
+# Monitoring
+monitoring:
+  enabled: false
+  serviceMonitor:
+    enabled: false
+    interval: 30s
+    scrapeTimeout: 10s
+  prometheusRule:
+    enabled: false
+
+# Persistence for file-based storage (if needed)
+persistence:
+  enabled: false
+  storageClass: ""
+  accessModes:
+    - ReadWriteOnce
+  size: 1Gi
+
+# Extra environment variables
+extraEnv: []
+#  - name: DEBUG
+#    value: "true"
+
+# Extra volumes
+extraVolumes: []
+
+# Extra volume mounts
+extraVolumeMounts: []
+
+# Init containers
+initContainers: []
+
+# Sidecar containers
+sidecarContainers: []

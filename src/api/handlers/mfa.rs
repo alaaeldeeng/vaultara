@@ -210,20 +210,20 @@ pub async fn verify_totp(
 
     if request.is_backup_code {
         // Verify backup code
-        if let Some(hashed_codes) = &totp_secret.backup_codes_hashed {
-            if let Some(_idx) = TotpService::verify_backup_code(&request.code, hashed_codes)? {
-                state
-                    .db
-                    .increment_backup_codes_used(user_id)
-                    .await
-                    .map_err(|e| ApiError::internal(e.to_string()))?;
+        if let Some(hashed_codes) = &totp_secret.backup_codes_hashed
+            && let Some(_idx) = TotpService::verify_backup_code(&request.code, hashed_codes)?
+        {
+            state
+                .db
+                .increment_backup_codes_used(user_id)
+                .await
+                .map_err(|e| ApiError::internal(e.to_string()))?;
 
-                let remaining = totp_secret.remaining_backup_codes() - 1;
-                return Ok(Json(ApiResponse::success(TotpVerifyResult::success(
-                    true,
-                    Some(remaining),
-                ))));
-            }
+            let remaining = totp_secret.remaining_backup_codes() - 1;
+            return Ok(Json(ApiResponse::success(TotpVerifyResult::success(
+                true,
+                Some(remaining),
+            ))));
         }
         return Ok(Json(ApiResponse::success(TotpVerifyResult::failure(
             "Invalid backup code",

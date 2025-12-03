@@ -59,8 +59,8 @@ impl TotpService {
                 _ => 0,
             };
 
-            for i in 0..chars_to_add {
-                result.push(buffer[i] as char);
+            for c in buffer.iter().take(chars_to_add) {
+                result.push(*c as char);
             }
         }
 

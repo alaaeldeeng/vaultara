@@ -391,4 +391,100 @@ fn api_v1_router() -> ApiRouter<AppState> {
             "/api/v1/tenants/{tenant_id}/keys/rotate",
             post(handlers::keys::rotate_keys),
         )
+        // Integration endpoints for external services
+        .api_route(
+            "/api/v1/integration/validate",
+            post(handlers::integration::validate_token),
+        )
+        .api_route(
+            "/api/v1/tenants/{tenant_id}/integration/check-permission",
+            post(handlers::integration::check_permission),
+        )
+        .api_route(
+            "/api/v1/tenants/{tenant_id}/integration/check-permissions",
+            post(handlers::integration::batch_check_permissions),
+        )
+        .api_route(
+            "/api/v1/tenants/{tenant_id}/integration/users/{user_id}",
+            get(handlers::integration::get_integration_user),
+        )
+        .api_route(
+            "/api/v1/integration/session/validate",
+            get(handlers::integration::validate_session),
+        )
+        // Kubernetes integration endpoints
+        .api_route("/api/v1/k8s/health", get(handlers::kubernetes::k8s_health))
+        .api_route(
+            "/api/v1/k8s/tokenreview",
+            post(handlers::kubernetes::token_review),
+        )
+        .api_route(
+            "/api/v1/k8s/authorize",
+            post(handlers::kubernetes::subject_access_review),
+        )
+        // Statistics endpoints for dashboards
+        .api_route(
+            "/api/v1/tenants/{tenant_id}/stats/overview",
+            get(handlers::statistics::get_tenant_overview),
+        )
+        .api_route(
+            "/api/v1/tenants/{tenant_id}/stats/auth",
+            get(handlers::statistics::get_authentication_stats),
+        )
+        .api_route(
+            "/api/v1/tenants/{tenant_id}/stats/sessions",
+            get(handlers::statistics::get_session_stats),
+        )
+        .api_route(
+            "/api/v1/tenants/{tenant_id}/stats/security",
+            get(handlers::statistics::get_security_stats),
+        )
+        .api_route(
+            "/api/v1/tenants/{tenant_id}/stats/dashboard",
+            get(handlers::statistics::get_dashboard_summary),
+        )
+        // Plugin management endpoints (admin)
+        .api_route(
+            "/api/v1/plugins",
+            get(handlers::plugins::list_plugins).post(handlers::plugins::install_plugin),
+        )
+        .api_route(
+            "/api/v1/plugins/{plugin_id}",
+            get(handlers::plugins::get_plugin).delete(handlers::plugins::uninstall_plugin),
+        )
+        .api_route(
+            "/api/v1/plugins/{plugin_id}/status",
+            post(handlers::plugins::update_plugin_status),
+        )
+        .api_route(
+            "/api/v1/plugins/{plugin_id}/config-schema",
+            get(handlers::plugins::get_plugin_config_schema),
+        )
+        .api_route(
+            "/api/v1/plugins/{plugin_id}/health",
+            get(handlers::plugins::plugin_health_check),
+        )
+        // Tenant plugin management
+        .api_route(
+            "/api/v1/tenants/{tenant_id}/plugins",
+            get(handlers::plugins::list_tenant_plugins),
+        )
+        .api_route(
+            "/api/v1/tenants/{tenant_id}/plugins/{plugin_id}",
+            get(handlers::plugins::get_tenant_plugin)
+                .post(handlers::plugins::install_tenant_plugin)
+                .delete(handlers::plugins::uninstall_tenant_plugin),
+        )
+        .api_route(
+            "/api/v1/tenants/{tenant_id}/plugins/{plugin_id}/config",
+            post(handlers::plugins::update_tenant_plugin_config),
+        )
+        .api_route(
+            "/api/v1/tenants/{tenant_id}/plugins/{plugin_id}/status",
+            post(handlers::plugins::set_tenant_plugin_status),
+        )
+        .api_route(
+            "/api/v1/tenants/{tenant_id}/plugins/{plugin_id}/config-schema",
+            get(handlers::plugins::get_tenant_plugin_config_schema),
+        )
 }

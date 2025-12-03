@@ -173,6 +173,14 @@ impl OAuthService {
         })
     }
 
+    /// Validate access token and return claims
+    pub async fn validate_access_token(
+        &self,
+        token: &str,
+    ) -> Result<crate::infrastructure::security::AccessTokenClaims, ApiError> {
+        self.jwt_service.validate_access_token(token)
+    }
+
     /// Handle authorization code grant
     async fn handle_authorization_code_grant(
         &self,

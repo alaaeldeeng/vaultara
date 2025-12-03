@@ -2,18 +2,52 @@
 name = "vaultara"
 version = "0.1.0"
 edition = "2024"
-authors = ["Sergio Ribera"]
 description = "Enterprise-grade Identity and Access Management platform - Keycloak alternative in Rust"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/SergioRibera/vaultara"
+repository = "https://github.com/RustLangES/vaultara"
 keywords = ["iam", "oauth2", "oidc", "authentication", "authorization"]
 categories = ["authentication", "web-programming"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[workspace]
+members = [
+    "crates/vaultara-types",
+    "crates/vaultara-sdk",
+    "crates/vaultara-sdk-nodejs",
+    "crates/vaultara-plugin-sdk",
+]
+exclude = ["examples/plugins/geo-restriction", "examples/plugins/audit-logger"]
+resolver = "2"
+
+[workspace.dependencies]
+# Async runtime
+tokio = { version = "1.48", features = ["full", "macros", "rt-multi-thread"] }
+# UUID
+uuid = { version = "1.19", features = ["v4", "v7", "serde"] }
+# Date/Time
+chrono = { version = "0.4", features = ["serde"] }
+# HTTP client
+reqwest = { version = "0.12", default-features = false, features = [
+    "json",
+    "rustls-tls",
+] }
+# Authentication & Security
+jsonwebtoken = { version = "10.2", features = ["rust_crypto"] }
+# Documentation OpenAPI/Scalar
+schemars = { version = "1.1", features = ["chrono04", "uuid1"] }
+# Error handling
+thiserror = "2"
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [dependencies]
 # Web framework
 axum = { version = "0.8", features = ["macros", "json", "query"] }
-axum-extra = { version = "0.12", features = ["typed-header", "cookie"] }
-tower = { version = "0.5", features = ["util", "timeout"] }
 tower-http = { version = "0.6", features = [
     "cors",
     "trace",
@@ -31,10 +65,9 @@ lettre = { version = "0.11", default-features = false, features = [
     "smtp-transport",
     "builder",
 ] }
-hyper = { version = "1.8", features = ["full"] }
 
 # Async runtime
-tokio = { version = "1.48", features = ["full", "macros"] }
+tokio.workspace = true
 
 # Database
 sqlx = { version = "0.8", features = [
@@ -47,11 +80,11 @@ sqlx = { version = "0.8", features = [
 ] }
 
 # Serialization
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+serde.workspace = true
+serde_json.workspace = true
 
 # Authentication & Security
-jsonwebtoken = { version = "10.2", features = ["rust_crypto"] }
+jsonwebtoken.workspace = true
 argon2 = "0.5"
 rand = "0.9"
 base64 = "0.22"
@@ -61,10 +94,10 @@ hmac = "0.12"
 hex = "0.4"
 
 # UUID
-uuid = { version = "1.18", features = ["v4", "v7", "serde"] }
+uuid.workspace = true
 
 # Date/Time
-chrono = { version = "0.4", features = ["serde"] }
+chrono.workspace = true
 
 # Configuration
 config = "0.15"
@@ -76,11 +109,10 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 
 # Validation
 validator = { version = "0.20", features = ["derive"] }
-lazy_static = "1.5"
 regex = "1.12"
 
 # Error handling
-thiserror = "2.0"
+thiserror.workspace = true
 anyhow = "1.0"
 
 # URL encoding
@@ -88,6 +120,10 @@ urlencoding = "2.1"
 
 # Headers
 http = "1.4"
+
+# Plugin runtime
+libloading = "0.9"
+wasmtime = "39"
 
 # Documentation OpenAPI/Scalar
 aide = { version = "0.16.0-alpha.1", features = [
@@ -102,13 +138,8 @@ aide = { version = "0.16.0-alpha.1", features = [
     "macros",
     "swagger",
 ] }
-schemars = { version = "1.1.0", features = ["chrono04", "uuid1"] }
+schemars.workspace = true
 
 [dev-dependencies]
 tokio-test = "0.4"
-reqwest = { version = "0.12", features = ["json"] }
-
-[profile.release]
-lto = true
-codegen-units = 1
-strip = true
+reqwest.workspace = true

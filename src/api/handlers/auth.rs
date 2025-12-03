@@ -60,10 +60,16 @@ pub async fn request_password_reset(
             let email_service = create_email_service(&state.config.email);
             let mut vars = HashMap::new();
             vars.insert("token".to_string(), token.clone());
-            vars.insert("base_url".to_string(), state.config.server.external_url.clone());
+            vars.insert(
+                "base_url".to_string(),
+                state.config.server.external_url.clone(),
+            );
             vars.insert("app_name".to_string(), "Vaultara".to_string());
 
-            if let Err(e) = email_service.send_template(&user.email, EmailTemplate::PasswordReset, vars).await {
+            if let Err(e) = email_service
+                .send_template(&user.email, EmailTemplate::PasswordReset, vars)
+                .await
+            {
                 tracing::error!("Failed to send password reset email: {}", e);
                 // Don't fail the request - log and continue
             }
@@ -181,10 +187,16 @@ pub async fn resend_verification_email(
         let email_service = create_email_service(&state.config.email);
         let mut vars = HashMap::new();
         vars.insert("token".to_string(), token.clone());
-        vars.insert("base_url".to_string(), state.config.server.external_url.clone());
+        vars.insert(
+            "base_url".to_string(),
+            state.config.server.external_url.clone(),
+        );
         vars.insert("app_name".to_string(), "Vaultara".to_string());
 
-        if let Err(e) = email_service.send_template(&email, EmailTemplate::EmailVerification, vars).await {
+        if let Err(e) = email_service
+            .send_template(&email, EmailTemplate::EmailVerification, vars)
+            .await
+        {
             tracing::error!("Failed to send verification email: {}", e);
         }
     } else {

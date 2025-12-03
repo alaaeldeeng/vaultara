@@ -2,6 +2,13 @@
 /target/
 Cargo.lock
 
+# Workspace crates build artifacts
+crates/*/target/
+
+# Example plugins build artifacts
+examples/plugins/*/target/
+examples/plugins/*/Cargo.lock
+
 # IDE
 .idea/
 .vscode/
@@ -34,3 +41,22 @@ tarpaulin-report.html
 
 # Documentation build
 /docs/build/
+
+# Node.js
+node_modules/
+*.node
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+*.whl

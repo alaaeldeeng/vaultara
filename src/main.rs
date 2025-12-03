@@ -53,12 +53,12 @@ async fn main() -> anyhow::Result<()> {
     let addr: SocketAddr = format!("{}:{}", config.server.host, config.server.port).parse()?;
     let listener = TcpListener::bind(addr).await?;
 
-    info!("Vaultara server listening on http://{}", addr);
-    info!("API Documentation: http://{}/api/v1/docs", addr);
-    info!("Metrics: http://{}/metrics", addr);
-    info!("Health: http://{}/health", addr);
+    info!("🚀 Vaultara server listening on http://{}", addr);
+    info!("📚 API Documentation: http://{}/api/v1/docs", addr);
+    info!("📊 Metrics: http://{}/metrics", addr);
+    info!("💓 Health: http://{}/health", addr);
     info!(
-        "OIDC Discovery: http://{}/.well-known/openid-configuration",
+        "🔑 OIDC Discovery: http://{}/.well-known/openid-configuration",
         addr
     );
 

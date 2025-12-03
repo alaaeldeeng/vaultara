@@ -4,7 +4,8 @@ FROM rust:1.91-bookworm as builder
 WORKDIR /app
 
 # Copy manifests
-COPY Cargo.toml Cargo.lock* ./
+COPY Cargo.toml Cargo.lock ./
+COPY crates ./crates
 
 # Create a dummy main to build dependencies
 RUN mkdir src && echo "fn main() {}" > src/main.rs
